@@ -152,6 +152,25 @@ TUN 三坑现状评估：火绒拦驱动→弹窗允许一次即可；IPv6 绕�
 
 **诊断注意**：Verge Rev 的运行配置是 **clash-verge.yaml（201KB）**，不是 config.yaml（701B 小文件）——验证规则是否生效必须 grep 对的文件；mihomo external-controller 默认未开，诊断走 Clash 日志文件（logs/service/sidecar_latest.log）。
 
+### 4.9 FlClash 一体化迁移方案（v0.9.5+，台式机 / 笔记本 / 手机通用）
+
+若用户使用或迁移至 **FlClash**（默认混合端口 `7890`），直接采用本仓库配套脚本（完整图文见 [docs/flclash-guide.md](docs/flclash-guide.md)）：
+
+1. **退出 FlClash 后执行一键配置**（避免运行中的 FlClash 退出时覆盖 `shared_preferences.json`）：
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\apply-flclash-pc.ps1
+   ```
+   自动备份并写入 `mixed-port: 7890`、`ipv6: false`、`find-process-mode: strict`、TUN（`mtu: 1400`、`mips`/`cubic`、`dns-hijack: any:53`）、`bypassPrivateRoute: true`、纯国内 DoH（`doh.pub` + `dns.alidns.com`）+ 标准 `198.18.0.1/16` Fake-IP 覆写白名单，并同步 Antigravity `settings.json` 至 `http://127.0.0.1:7890`（`proxySupport: "on"`）。若原机配置过 Git 代理（如 `7897`），同步更新 `git config --global http.https://github.com/.proxy http://127.0.0.1:7890`。
+2. **绑定通用覆写脚本 [`scripts/flclash-ai-stable.js`](scripts/flclash-ai-stable.js)**：
+   - 入口：`工具 -> 进阶配置 -> </> 脚本` 导入保存 -> `配置 -> 订阅卡片 ⋮ -> 扩展 -> 扩展脚本` 选中（下方「附加规则」留空）。
+   - 脚本采用通用地区/Emoji/城市名/高速协议正则（不写死特定节点名），自动剔除港澳俄中与流量公告项，构建独立的 `Gemini` / `ChatGPT` / `Claude` 支持区 `select` 组，锁定 `自动选择` 为 `select`，并置顶 3 条 Antigravity 进程级 `play.googleapis.com` `REJECT` 规则（不误伤浏览器及 Android Google Play）。
+3. **停用旧代理并端到端验收**：退出 Clash Verge（严禁双 TUN 并行），启动 FlClash 并重启 Antigravity，执行：
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\verify-flclash-proxy.ps1
+   ```
+   验收标准：`127.0.0.1:7890`（`FlClashCore`）、`FlClash Meta Tunnel Up`、`198.18.x.x` Fake-IP、`ipv6=False`、遥测拦截 `3/3`、Google Terms 连测 3 次返回支持区（如 `Singapore`）、OpenAI `401` / Anthropic `401/405` / CloudCode `404`。
+4. **双电脑同步与换订阅**：Windows 台式机与笔记本之间通过 FlClash `工具 -> 备份与恢复`（`backup.zip` 或 WebDAV）1:1 克隆，笔记本仅补跑 `apply-flclash-pc.ps1 -SkipFlClashAppConfig`；手机端只单独导入 `flclash-ai-stable.js`（勿用电脑 `backup.zip` 全量覆盖手机访问控制与纯 VPN 开关）；换新机场订阅后仅需在新订阅卡片 `⋮ -> 扩展 -> 扩展脚本` 重选该脚本即可。
+
 ---
 
 ## 五、坑清单（每个都真实咬过人）
